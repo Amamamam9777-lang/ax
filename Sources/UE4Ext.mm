@@ -254,7 +254,7 @@ typedef struct {
                 if (rn == (w & 31)) return target + off;
             }
         }
-        if ((w & 0xD503201FU) == 0xD65F03C0U) break; // RET
+        if ((w & 0xFFFFFC1FU) == 0xD65F0000U) break; // RET (any Xn)
     }
     return 0;
 }
