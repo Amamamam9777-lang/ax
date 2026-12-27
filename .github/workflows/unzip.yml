@@ -1,4 +1,4 @@
-name: HMOOD ZIP Extractor
+name: Extract ZIP into repository root
 
 on:
   workflow_dispatch:
@@ -8,29 +8,55 @@ permissions:
 
 jobs:
   extract:
-    name: Extract HMOODExternal
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check ZIP
+      - name: Extract project files into root
+        shell: bash
         run: |
-          ls -la
+          set -euo pipefail
           test -f HMOODExternal.zip
-
-      - name: Extract ZIP
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          unzip -o HMOODExternal.zip -d .
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          python3 - <<'PY'
+          import os, zipfile, shutil
+          archive = 'HMOODExternal.zip'
+          target = os.path.join(os.environ['RUNNER_TEMP'], 'unpacked')
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(target)
+          # Locate the actual Theos project root, even if the ZIP has
+          # wrapper folders such as ax-main/ or HMOODExternal/.
+          project = None
+          for root, dirs, files in os.walk(target):
+              if 'Makefile' in files and os.path.isfile(os.path.join(root, 'Sources', 'main.m')):
+                  project = root
+                  break
+          if project is None:
+              raise SystemExit('Could not find project root (Makefile + Sources/main.m) in ZIP')
+          for name in os.listdir(project):
+              src = os.path.join(project, name)
+              dst = os.path.join(os.getcwd(), name)
+              if os.path.isdir(src):
+                  if os.path.exists(dst):
+                      shutil.rmtree(dst) if os.path.isdir(dst) else os.remove(dst)
+                  shutil.copytree(src, dst)
+              else:
+                  shutil.copy2(src, dst)
+          print('Copied project contents from:', project, 'to repository root')
+          PY
           rm HMOODExternal.zip
 
       - name: Commit extracted files
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract HMOODExternal ZIP"
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract project files into repository root"
           git push
