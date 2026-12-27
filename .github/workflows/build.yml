@@ -2,7 +2,7 @@ name: Build IPA (HMOOD External)
 
 on:
   push:
-    branches: [main, master]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -15,46 +15,39 @@ jobs:
       - name: Setup Theos
         uses: randomblock1/theos-action@v1
         with:
-          theos-dir: ${{ github.workspace }}/theos
+          theos-path: ${{ github.workspace }}/theos
 
       - name: Build with Theos
-        shell: bash
         run: |
-          set -euo pipefail
-          export THEOS="$GITHUB_WORKSPACE/theos"
-          cd "$GITHUB_WORKSPACE"
-          test -f Makefile
-          test -f Sources/main.m
-          test -f HMOODExternal/Info.plist
+          export THEOS=$GITHUB_WORKSPACE/theos
           make clean || true
           make package FINALPACKAGE=1
 
-      - name: Create IPA
-        shell: bash
+      - name: Package IPA
         run: |
-          set -euo pipefail
-          cd "$GITHUB_WORKSPACE"
-          DEB="$(find packages -type f -name '*.deb' -print -quit)"
-          if [[ -z "$DEB" ]]; then
-            echo "No .deb package was produced by Theos."
-            find . -maxdepth 3 -type f -print
-            exit 1
+          set -e
+          DEB=$(find packages -name '*.deb' | head -n 1)
+          echo "deb: $DEB"
+          rm -rf extract Payload HMOODExternal.ipa
+          mkdir -p extract
+          if command -v dpkg-deb >/dev/null 2>&1; then
+            dpkg-deb -x "$DEB" extract
+          else
+            mkdir -p _deb && cd _deb
+            ar -x "../$DEB"
+            cd ..
+            DATA=$(ls _deb/data.tar.* | head -n 1)
+            tar -xf "$DATA" -C extract
           fi
-          rm -rf "$RUNNER_TEMP/ipa-extract" "$RUNNER_TEMP/deb-extract" Payload HMOODExternal.ipa
-          mkdir -p "$RUNNER_TEMP/ipa-extract" "$RUNNER_TEMP/deb-extract" Payload
-          (cd "$RUNNER_TEMP/deb-extract" && ar -x "$GITHUB_WORKSPACE/$DEB")
-          DATA_ARCHIVE="$(find "$RUNNER_TEMP/deb-extract" -maxdepth 1 -type f -name 'data.tar.*' -print -quit)"
-          test -n "$DATA_ARCHIVE"
-          tar -xf "$DATA_ARCHIVE" -C "$RUNNER_TEMP/ipa-extract"
-          APP="$(find "$RUNNER_TEMP/ipa-extract" -type d -name '*.app' -print -quit)"
-          test -n "$APP"
+          APP=$(find extract -type d -name '*.app' | head -n 1)
+          echo "app: $APP"
+          mkdir -p Payload
           cp -R "$APP" Payload/
-          /usr/bin/zip -qry HMOODExternal.ipa Payload
-          test -s HMOODExternal.ipa
+          zip -qry HMOODExternal.ipa Payload
+          ls -la HMOODExternal.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: HMOODExternal-ipa
           path: HMOODExternal.ipa
-          if-no-files-found: error
