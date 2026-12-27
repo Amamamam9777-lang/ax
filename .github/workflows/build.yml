@@ -1,0 +1,53 @@
+name: Build IPA (HMOOD External)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Theos
+        uses: randomblock1/theos-action@v1
+        with:
+          theos-path: ${{ github.workspace }}/theos
+
+      - name: Build with Theos
+        run: |
+          export THEOS=$GITHUB_WORKSPACE/theos
+          make clean || true
+          make package FINALPACKAGE=1
+
+      - name: Package IPA
+        run: |
+          set -e
+          DEB=$(find packages -name '*.deb' | head -n 1)
+          echo "deb: $DEB"
+          rm -rf extract Payload HMOODExternal.ipa
+          mkdir -p extract
+          if command -v dpkg-deb >/dev/null 2>&1; then
+            dpkg-deb -x "$DEB" extract
+          else
+            mkdir -p _deb && cd _deb
+            ar -x "../$DEB"
+            cd ..
+            DATA=$(ls _deb/data.tar.* | head -n 1)
+            tar -xf "$DATA" -C extract
+          fi
+          APP=$(find extract -type d -name '*.app' | head -n 1)
+          echo "app: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry HMOODExternal.ipa Payload
+          ls -la HMOODExternal.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: HMOODExternal-ipa
+          path: HMOODExternal.ipa
