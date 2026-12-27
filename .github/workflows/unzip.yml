@@ -1,31 +1,45 @@
-name: Unzip Archive
+name: Extract ZIP Archives
 
 on:
   push:
-    paths:
-      - '**.zip'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  unzip:
+  extract:
+    name: Extract ZIP files
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Download repository
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Unzip files
+      - name: Install unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Extract and delete ZIP
+        shell: bash
         run: |
-          find . -type f -name "*.zip" -print0 | while IFS= read -r -d '' file; do
-            echo "Extracting: $file"
+          shopt -s globstar nullglob
+
+          files=(**/*.zip)
+
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No ZIP files found."
+            exit 0
+          fi
+
+          for file in "${files[@]}"; do
+            echo "Extracting $file"
             unzip -o "$file" -d "$(dirname "$file")"
             rm "$file"
           done
 
-      - name: Commit extracted files
+      - name: Save changes to GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -33,6 +47,8 @@ jobs:
           git add -A
 
           if ! git diff --cached --quiet; then
-            git commit -m "Extract ZIP archives and remove ZIP files"
+            git commit -m "Extract ZIP archives"
             git push
+          else
+            echo "Nothing to commit."
           fi
