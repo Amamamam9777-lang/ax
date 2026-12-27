@@ -160,8 +160,9 @@ static const int kPairs[][2] = {
         if (_enemyOnly && p->teamId == u.localTeam) continue;
 
         float fx, fy, hx, hy;
-        int okF = [u project:p->position out:&fx sy:&fy size:sz camera:cam];
-        int okH = [u project:p->head out:&hx sy:&hy size:sz camera:cam];
+        CGSize vsz = CGSizeMake(sz.x, sz.y);
+        int okF = [u project:p->position out:&fx sy:&fy size:vsz camera:cam];
+        int okH = [u project:p->head out:&hx sy:&hy size:vsz camera:cam];
         if (!okF || !okH) continue;
         if (fx < -400 || fx > sz.x + 400 || fy < -400 || fy > sz.y + 400) continue;
 
