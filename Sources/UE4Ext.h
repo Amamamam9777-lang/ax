@@ -64,7 +64,7 @@ typedef struct {
 + (NSArray<NSDictionary *> *)processList;
 
 // Attach the fake task port to `pid` and resolve module base + GObjects/GNames.
-- (BOOL)attachToPid:(pid_t)pid error:(NSString **)err;
+- (BOOL)attachToPid:(pid_t)pid error:(NSString * _Nullable * _Nullable)err;
 
 // Refresh UWorld / local controller from the cached UEngine index.
 - (BOOL)refreshWorld;
