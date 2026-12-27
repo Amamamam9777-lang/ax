@@ -1,0 +1,8 @@
+Package: com.hmood.external
+Name: HMOOD External
+Version: 1.0
+Architecture: iphoneos-arm
+Description: External PUBG Mobile reader on Terminus kernel r/w
+Maintainer: hmood
+Author: hmood
+Section: Applications
