@@ -6,7 +6,6 @@
 #import "KExt.h"
 
 #import <mach/mach.h>
-#import <mach/mach_vm.h>
 #import <mach/task_info.h>
 #import <sys/sysctl.h>
 #include <string.h>

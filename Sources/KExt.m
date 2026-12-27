@@ -6,8 +6,16 @@
 
 #import <mach/mach.h>
 #import <mach/machine.h>
-#import <mach/mach_vm.h>
 #import <mach/task_info.h>
+
+// <mach/mach_vm.h> is stubbed out in the iPhoneOS SDK ("#error mach_vm.h
+// unsupported"), so the prototype is declared by hand (same trick the
+// FilzaJailed27 sources use); the symbol itself is exported by libsystem.
+extern kern_return_t vm_read_overwrite(vm_map_t target_task,
+                                       vm_address_t address,
+                                       vm_size_t size,
+                                       vm_address_t data,
+                                       vm_size_t *outsize);
 #include <sys/sysctl.h>
 #include <string.h>
 #include <stdio.h>
