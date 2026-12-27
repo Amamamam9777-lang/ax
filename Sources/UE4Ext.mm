@@ -120,7 +120,7 @@ typedef struct {
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0};
     size_t size = 0;
     if (sysctl(mib, 4, NULL, &size, NULL, 0) != 0 || !size) return out;
-    struct kinfo_proc *procs = malloc(size);
+    struct kinfo_proc *procs = (struct kinfo_proc *)malloc(size);
     if (!procs) return out;
     if (sysctl(mib, 4, procs, &size, NULL, 0) != 0) { free(procs); return out; }
     size_t count = size / sizeof(struct kinfo_proc);
