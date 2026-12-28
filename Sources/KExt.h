@@ -29,6 +29,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) pid_t targetPid;
 @property (nonatomic, readonly) uint32_t fakePortName;
 @property (nonatomic, copy, readonly) NSString *status;
+@property (nonatomic, copy, readonly) NSArray<NSDictionary *> *cachedProcs;
+
+// Walk allproc via kernel r/w, return [{pid, name}, ...]. Caches the result
+// so it survives after krw_deinit.
+- (NSArray<NSDictionary *> *)enumerateAllProcs;
 
 + (instancetype)shared;
 

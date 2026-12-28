@@ -22,6 +22,8 @@ extern volatile int gHookResult;
 @property (nonatomic, strong) NSMutableString *log;
 @property (nonatomic, assign) pid_t selectedPid;
 @property (nonatomic, assign) BOOL busy;
+@property (nonatomic, assign) BOOL exploited;
+@property (nonatomic, assign) BOOL attached;
 @end
 
 @implementation RootViewController
@@ -131,7 +133,10 @@ extern volatile int gHookResult;
 }
 
 - (void)reloadProcs {
-    NSArray *all = [UE4Ext processList];
+    NSArray *all = nil;
+    KExt *k = [KExt shared];
+    if (k.cachedProcs.count > 0) all = k.cachedProcs;
+    else all = [UE4Ext processList];
     _procs = [all sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
         return [a[@"name"] caseInsensitiveCompare:b[@"name"]];
     }];
@@ -198,20 +203,24 @@ extern volatile int gHookResult;
 
 - (void)runTapped {
     if (_busy) return;
-    if (_selectedPid <= 1) {
-        [self appendLog:@"select the game process first"];
-        return;
+    if (!_exploited) {
+        [self runPhase1];
+    } else if (!_attached) {
+        [self runPhase2];
+    } else {
+        [self menuTapped];
     }
+}
+
+- (void)runPhase1 {
     _busy = YES;
     _runBtn.enabled = NO;
-    gPendingTargetPid = _selectedPid;
+    gPendingTargetPid = 0;
     gHookResult = -99;
-
-    [self appendLog:[NSString stringWithFormat:@"exploit -> pid %d", _selectedPid]];
+    [self appendLog:@"phase 1: sandbox escape"];
     __weak typeof(self) weak = self;
 
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        // Progress poller for the Terminus log.
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
             char last[512] = {0};
             for (int i = 0; i < 1800 && weak.busy; i++) {
@@ -229,26 +238,66 @@ extern volatile int gHookResult;
         const char *st = terminus_last_status();
         if (st && st[0]) [weak appendLog:@(st)];
 
-        if (r == 0 || gHookResult == 1) {
+        BOOL ok = (r == 0);
+        if (ok) {
             KExt *k = [KExt shared];
-            [weak appendLog:[NSString stringWithFormat:@"hook %d  %@", gHookResult, k.status]];
+            [weak appendLog:[NSString stringWithFormat:@"kernel procs: %lu",
+                              (unsigned long)k.cachedProcs.count]];
+        }
+        weak.busy = NO;
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            weak.exploited = ok;
+            if (ok) {
+                [weak reloadProcs];
+                [weak autoDetect];
+                [weak.runBtn setTitle:@"ARM & ATTACH"
+                             forState:UIControlStateNormal];
+            }
+            weak.runBtn.enabled = YES;
+            [weak refreshStatus];
+        });
+    });
+}
+
+- (void)runPhase2 {
+    pid_t pid = _selectedPid;
+    if (pid <= 1) {
+        [self appendLog:@"select the game process first"];
+        return;
+    }
+    _busy = YES;
+    _runBtn.enabled = NO;
+    [self appendLog:[NSString stringWithFormat:@"phase 2: arm + attach pid %d", pid]];
+    __weak typeof(self) weak = self;
+
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+        int ar = terminus_arm_pid(pid);
+        [weak appendLog:[NSString stringWithFormat:@"arm -> %d", ar]];
+        BOOL ok = (ar == 0);
+        if (ok) {
             UE4Ext *u = [UE4Ext shared];
             NSString *err = nil;
-            BOOL ok = [u attachToPid:gPendingTargetPid error:&err];
+            ok = [u attachToPid:pid error:&err];
             [weak appendLog:ok ? @"UE4 attach OK"
                                : [NSString stringWithFormat:@"UE4 attach failed: %@", err]];
             if (ok) {
                 BOOL w = [u refreshWorld];
-                [weak appendLog:[NSString stringWithFormat:@"world %s (0x%llx, %llu objs)",
-                                 w ? "OK" : "not found", u.world, u.objectCount]];
+                [weak appendLog:[NSString stringWithFormat:
+                    @"world %s (0x%llx, %llu objs)",
+                    w ? "OK" : "not found", u.world, u.objectCount]];
             }
         }
         weak.busy = NO;
+        weak.attached = ok;
         dispatch_async(dispatch_get_main_queue(), ^{
             weak.runBtn.enabled = YES;
-            UE4Ext *u = [UE4Ext shared];
-            weak.menuBtn.enabled = (u.attached && u.world != 0);
-            weak.menuBtn.alpha = weak.menuBtn.enabled ? 1.0 : 0.5;
+            if (ok) {
+                [weak.runBtn setTitle:@"OPEN MENU"
+                             forState:UIControlStateNormal];
+                weak.menuBtn.enabled = YES;
+                weak.menuBtn.alpha = 1.0;
+            }
             [weak refreshStatus];
         });
     });

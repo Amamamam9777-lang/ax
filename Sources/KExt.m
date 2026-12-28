@@ -112,6 +112,7 @@ static uint64_t smr_decode(uint64_t value, uint64_t t1sz) {
     uint32_t _fakeOrigBits;
     uint64_t _fakeOrigKobject;
     BOOL _armed;
+    NSArray<NSDictionary *> *_cachedProcs;
 }
 
 @synthesize kernelReady = _kernelReady;
@@ -122,6 +123,7 @@ static uint64_t smr_decode(uint64_t value, uint64_t t1sz) {
 @synthesize targetPid = _targetPid;
 @synthesize fakePortName = _fakePortName;
 @synthesize status = _status;
+@synthesize cachedProcs = _cachedProcs;
 
 + (instancetype)shared {
     static KExt *s;
@@ -445,6 +447,32 @@ static uint64_t smr_decode(uint64_t value, uint64_t t1sz) {
         done += part;
     }
     return done == len;
+}
+
+- (NSArray<NSDictionary *> *)enumerateAllProcs {
+    NSMutableArray<NSDictionary *> *out = [NSMutableArray array];
+    if (![self loadLayout]) return out;
+    uint64_t head = 0;
+    if (![self kernelRead:_allproc into:&head length:8]) return out;
+    head = strip_pac(head);
+    uint64_t proc = head;
+    int guard = 0;
+    while (is_kptr(proc) && guard++ < 4096) {
+        uint32_t p = 0;
+        if (![self kernelRead:proc + _procPidOff into:&p length:4]) break;
+        if (p > 1) {
+            NSString *name = [self nameForProc:proc];
+            if (!name.length) name = [NSString stringWithFormat:@"pid %u", p];
+            [out addObject:@{@"pid": @((pid_t)p), @"name": name}];
+        }
+        uint64_t next = 0;
+        if (![self kernelRead:proc into:&next length:8]) break;
+        next = strip_pac(next);
+        if (next == proc || next == head) break;
+        proc = next;
+    }
+    _cachedProcs = [out copy];
+    return _cachedProcs;
 }
 
 @end

@@ -23,6 +23,9 @@ void terminus_session_hook(void) {
             gHookResult = -1;
             return;
         }
+        NSArray *procs = [k enumerateAllProcs];
+        NSLog(@"[HMOOD] kernel procs: %lu", (unsigned long)procs.count);
+
         pid_t pid = gPendingTargetPid;
         if (pid > 1) {
             BOOL ok = [k armForPid:pid];

@@ -7,6 +7,7 @@
 
 #import "terminus/krw/krw.h"
 #import "terminus/krw/sandbox_token.h"
+#import "KExt.h"
 
 extern int64_t sandbox_extension_consume(const char *token);
 
@@ -436,4 +437,29 @@ int terminus_take_ownership_stepwise(NSString *(^next)(void)) {
         NSString *path = next();
         return path ? @[path] : nil;
     });
+}
+
+int terminus_arm_pid(pid_t pid) {
+    if (pid <= 1) return -1;
+    [KernelLock() lock];
+    int result = -3;
+    @autoreleasepool {
+        KExt *k = [KExt shared];
+        if (!k.taskPortReady) {
+            [KernelLock() unlock];
+            return -4;
+        }
+        krw_log_block_t logger = ^(NSString *line) {
+            NSLog(@"[Terminus] %@", line);
+            NoteLogLine(line);
+        };
+        int status = krw_init(logger);
+        if (status == KRWStatusSlideStaged) status = krw_init(logger);
+        if (status == KRWStatusOK) {
+            if ([k armForPid:pid]) result = 0;
+            krw_deinit();
+        }
+    }
+    [KernelLock() unlock];
+    return result;
 }

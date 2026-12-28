@@ -2,6 +2,7 @@
 #define terminus_bridge_h
 
 #include <stdbool.h>
+#include <sys/types.h>
 
 // iOS 27.0 - 27.2.1 path: Terminus (ANE kernel read/write, kernel
 // patchfinder) instead of the Darksword exploit.
@@ -54,5 +55,10 @@ const char *terminus_ownership_error(void);
 
 // The engine's most recent log line ("" before the first one).
 const char *terminus_last_log_line(void);
+
+// Phase 2: given a pid picked after the sandbox escape succeeded, run a
+// short krw session to point the fake task port at that pid's task. Returns
+// 0 on success.
+int terminus_arm_pid(pid_t pid);
 
 #endif
