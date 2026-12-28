@@ -6,6 +6,7 @@ SYSROOT := $(shell xcrun --sdk iphoneos --show-sdk-path)
 include $(THEOS)/makefiles/common.mk
 
 APPLICATION_NAME = HMOODExternal
+HMOODExternal_INFO_PLIST = $(THEOS_PROJECT_DIR)/HMOODExternal/Info.plist
 
 HMOODExternal_FILES = \
     Sources/main.m \
