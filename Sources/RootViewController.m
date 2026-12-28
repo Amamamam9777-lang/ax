@@ -145,9 +145,7 @@
     unsigned long long freeBytes =
         [attributes[NSFileSystemFreeSize] unsignedLongLongValue];
 
-    unsigned long long totalBytes =
-        [attributes[NSFileSystemSize] unsignedLongLongValue];
-
+    
     float battery = device.batteryLevel;
 
     self.status.text = [NSString stringWithFormat:
