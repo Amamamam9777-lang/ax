@@ -25,22 +25,29 @@
 
     self.log = [NSMutableString string];
 
+    // TITLE
     UILabel *title = [UILabel new];
     title.translatesAutoresizingMaskIntoConstraints = NO;
-    title.text = @"HMOOD — SAFE DIAGNOSTICS";
+    title.text = @"HMOOD\nSAFE DIAGNOSTICS";
     title.textColor = UIColor.whiteColor;
-    title.font = [UIFont systemFontOfSize:21 weight:UIFontWeightBold];
+    title.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
+    title.textAlignment = NSTextAlignmentCenter;
+    title.numberOfLines = 2;
+    title.adjustsFontSizeToFitWidth = YES;
+    title.minimumScaleFactor = 0.8;
     [self.view addSubview:title];
 
+    // STATUS
     self.status = [UILabel new];
     self.status.translatesAutoresizingMaskIntoConstraints = NO;
     self.status.numberOfLines = 0;
     self.status.textColor =
         [UIColor colorWithRed:0.55 green:0.95 blue:0.68 alpha:1];
     self.status.font =
-        [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
+        [UIFont monospacedSystemFontOfSize:13 weight:UIFontWeightRegular];
     [self.view addSubview:self.status];
 
+    // RUN BUTTON
     UIButton *run = [UIButton buttonWithType:UIButtonTypeSystem];
     run.translatesAutoresizingMaskIntoConstraints = NO;
     [run setTitle:@"RUN SAFE DIAGNOSTICS"
@@ -50,13 +57,14 @@
     run.backgroundColor =
         [UIColor colorWithRed:0.35 green:0.95 blue:0.55 alpha:1];
     run.titleLabel.font =
-        [UIFont systemFontOfSize:16 weight:UIFontWeightBold];
-    run.layer.cornerRadius = 12;
+        [UIFont systemFontOfSize:17 weight:UIFontWeightBold];
+    run.layer.cornerRadius = 14;
     [run addTarget:self
             action:@selector(runDiagnostics)
   forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:run];
 
+    // EXPORT BUTTON
     UIButton *export = [UIButton buttonWithType:UIButtonTypeSystem];
     export.translatesAutoresizingMaskIntoConstraints = NO;
     [export setTitle:@"EXPORT DIAGNOSTIC LOG"
@@ -64,45 +72,57 @@
     [export setTitleColor:UIColor.whiteColor
                  forState:UIControlStateNormal];
     export.backgroundColor = [UIColor colorWithWhite:0.18 alpha:1];
-    export.layer.cornerRadius = 10;
+    export.titleLabel.font =
+        [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+    export.layer.cornerRadius = 12;
     [export addTarget:self
                action:@selector(exportLog)
      forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:export];
 
+    // LOG VIEW
     self.logView = [UITextView new];
     self.logView.translatesAutoresizingMaskIntoConstraints = NO;
     self.logView.backgroundColor = [UIColor colorWithWhite:0.07 alpha:1];
     self.logView.textColor = [UIColor colorWithWhite:0.88 alpha:1];
     self.logView.font =
-        [UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];
+        [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
     self.logView.editable = NO;
-    self.logView.layer.cornerRadius = 10;
+    self.logView.scrollEnabled = YES;
+    self.logView.layer.cornerRadius = 12;
+    self.logView.textContainerInset =
+        UIEdgeInsetsMake(14, 12, 14, 12);
     [self.view addSubview:self.logView];
 
     UILayoutGuide *g = self.view.safeAreaLayoutGuide;
 
     [NSLayoutConstraint activateConstraints:@[
-        [title.topAnchor constraintEqualToAnchor:g.topAnchor constant:14],
-        [title.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
+        // Title
+        [title.topAnchor constraintEqualToAnchor:g.topAnchor constant:12],
+        [title.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:20],
+        [title.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-20],
 
-        [self.status.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:16],
-        [self.status.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
-        [self.status.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
+        // Status
+        [self.status.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:18],
+        [self.status.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:20],
+        [self.status.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-20],
 
-        [run.topAnchor constraintEqualToAnchor:self.status.bottomAnchor constant:18],
-        [run.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
-        [run.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
-        [run.heightAnchor constraintEqualToConstant:54],
+        // Run button
+        [run.topAnchor constraintEqualToAnchor:self.status.bottomAnchor constant:20],
+        [run.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:20],
+        [run.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-20],
+        [run.heightAnchor constraintEqualToConstant:58],
 
-        [export.topAnchor constraintEqualToAnchor:run.bottomAnchor constant:10],
-        [export.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
-        [export.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
-        [export.heightAnchor constraintEqualToConstant:46],
+        // Export button
+        [export.topAnchor constraintEqualToAnchor:run.bottomAnchor constant:12],
+        [export.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:20],
+        [export.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-20],
+        [export.heightAnchor constraintEqualToConstant:50],
 
-        [self.logView.topAnchor constraintEqualToAnchor:export.bottomAnchor constant:14],
-        [self.logView.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:16],
-        [self.logView.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-16],
+        // Log
+        [self.logView.topAnchor constraintEqualToAnchor:export.bottomAnchor constant:16],
+        [self.logView.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:20],
+        [self.logView.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-20],
         [self.logView.bottomAnchor constraintEqualToAnchor:g.bottomAnchor constant:-12]
     ]];
 
@@ -145,7 +165,6 @@
     unsigned long long freeBytes =
         [attributes[NSFileSystemFreeSize] unsignedLongLongValue];
 
-    
     float battery = device.batteryLevel;
 
     self.status.text = [NSString stringWithFormat:
@@ -197,6 +216,10 @@
 
     if (vc.popoverPresentationController) {
         vc.popoverPresentationController.sourceView = self.view;
+        vc.popoverPresentationController.sourceRect =
+            CGRectMake(self.view.bounds.size.width / 2,
+                       self.view.bounds.size.height / 2,
+                       1, 1);
     }
 
     [self presentViewController:vc animated:YES completion:nil];
