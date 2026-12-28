@@ -1,4 +1,4 @@
-name: Build IPA (HMOOD External)
+name: Build APP (HMOOD External)
 
 on:
   push:
@@ -15,7 +15,16 @@ jobs:
       - name: Setup Theos
         uses: randomblock1/theos-action@v1
         with:
-          theos-path: ${{ github.workspace }}/theos
+          theos-dir: ${{ github.workspace }}/theos
+
+      - name: Debug Info.plist in repo
+        run: |
+          echo "--- repo root ---"
+          ls -la
+          echo "--- find Info.plist ---"
+          find . -maxdepth 4 -name 'Info.plist' -not -path './.git/*'
+          echo "--- git tracked ---"
+          git ls-files | grep -i info.plist || echo "NOT IN GIT"
 
       - name: Build with Theos
         run: |
@@ -23,12 +32,12 @@ jobs:
           make clean || true
           make package FINALPACKAGE=1
 
-      - name: Package IPA
+      - name: Extract .app from .deb
         run: |
           set -e
           DEB=$(find packages -name '*.deb' | head -n 1)
           echo "deb: $DEB"
-          rm -rf extract Payload HMOODExternal.ipa
+          rm -rf extract
           mkdir -p extract
           if command -v dpkg-deb >/dev/null 2>&1; then
             dpkg-deb -x "$DEB" extract
@@ -41,13 +50,67 @@ jobs:
           fi
           APP=$(find extract -type d -name '*.app' | head -n 1)
           echo "app: $APP"
-          mkdir -p Payload
-          cp -R "$APP" Payload/
-          zip -qry HMOODExternal.ipa Payload
-          ls -la HMOODExternal.ipa
+          echo "--- before fix ---"
+          ls -la "$APP"
+          echo "$APP" > app_path.txt
 
-      - name: Upload IPA
+      - name: Ensure Info.plist and PkgInfo
+        run: |
+          set -e
+          APP=$(cat app_path.txt)
+          if [ ! -f "$APP/Info.plist" ]; then
+            echo "Info.plist missing, copying from repo..."
+            if [ -f HMOODExternal/Info.plist ]; then
+              cp HMOODExternal/Info.plist "$APP/Info.plist"
+            elif [ -f Info.plist ]; then
+              cp Info.plist "$APP/Info.plist"
+            else
+              echo "ERROR: Info.plist not found in repo" >&2
+              exit 1
+            fi
+          fi
+          if [ ! -f "$APP/PkgInfo" ]; then
+            printf 'APPL????' > "$APP/PkgInfo"
+          fi
+          echo "--- after fix ---"
+          ls -la "$APP"
+
+      - name: Sign binary (ad-hoc) and verify
+        run: |
+          set -e
+          APP=$(cat app_path.txt)
+          BIN="$APP/HMOODExternal"
+          echo "--- file ---"
+          file "$BIN"
+          # Theos usually signs automatically; make sure it is ad-hoc signed.
+          if command -v ldid >/dev/null 2>&1; then
+            echo "using ldid"
+            ldid -S "$BIN"
+          elif [ -x "$THEOS/bin/ldid" ]; then
+            echo "using $THEOS/bin/ldid"
+            "$THEOS/bin/ldid" -S "$BIN"
+          else
+            echo "ldid not found, trying codesign ad-hoc"
+            codesign --force --sign - "$BIN" || true
+          fi
+          echo "--- signature check ---"
+          if command -v ldid >/dev/null 2>&1; then
+            ldid -h "$BIN" | head -20 || true
+          else
+            codesign -dvvv "$BIN" 2>&1 | head -20 || true
+          fi
+
+      - name: Package .app (zip)
+        run: |
+          set -e
+          APP=$(cat app_path.txt)
+          rm -f HMOODExternal-app.zip
+          # ditto preserves symlinks and extended attributes on macOS
+          ditto -c -k --sequesterRsrc --keepParent "$APP" HMOODExternal-app.zip
+          ls -la HMOODExternal-app.zip
+
+      - name: Upload .app (zipped)
         uses: actions/upload-artifact@v4
         with:
-          name: HMOODExternal-ipa
-          path: HMOODExternal.ipa
+          name: HMOODExternal-app
+          path: HMOODExternal-app.zip
