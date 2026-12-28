@@ -66,7 +66,9 @@ HMOODExternal_CFLAGS = -I$(THEOS_PROJECT_DIR)/Sources \
     -I$(THEOS_PROJECT_DIR)/Sources/ImGui \
     -Wno-unused-function -Wno-unused-variable -Wno-deprecated-declarations \
     -Wno-nonportable-include-path -Wno-format \
-    -Wno-incompatible-pointer-types-discards-qualifiers
+    -Wno-incompatible-pointer-types-discards-qualifiers \
+    -Wno-nontrivial-memcall
+    
 HMOODExternal_CCFLAGS = $(HMOODExternal_CFLAGS)
 HMOODExternal_OBJCFLAGS = $(HMOODExternal_CFLAGS) -fobjc-arc
 HMOODExternal_OBJCCFLAGS = $(HMOODExternal_CFLAGS) -fobjc-arc
